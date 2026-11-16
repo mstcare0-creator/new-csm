@@ -729,6 +729,7 @@
                     id: "AC" + Date.now(), tab: regTab,
                     name: name, manager: fd.get("manager") || "", phone: phone,
                     bizNumber: fd.get("bizNumber") || "", 
+                    bizType: fd.get("bizType") || "", bizItem: fd.get("bizItem") || "",
                     clientRepName: fd.get("clientRepName") || "", 
                     salesDate: regTab === "prospect" ? salesDate : "",
                     
@@ -1170,6 +1171,8 @@
                     "제공 서비스": r.providedService || "",
                     "영업일자": r.salesDate || "",
                     "사업자번호": r.bizNumber || "",
+                    "업태": r.bizType || "",
+                    "종목": r.bizItem || "",
                     "대표자명": r.clientRepName || ""
                 }));
 
@@ -1681,6 +1684,8 @@
                                                             
                                                             <label className="col-span-1"><b>대표자명 (선택)</b><input value={editForm.clientRepName || ""} onChange={e=>setEditForm({...editForm, clientRepName: e.target.value})} className="border p-2 w-full rounded outline-none" placeholder="업체 대표 이름" /></label>
                                                             <label className="col-span-1"><b>사업자번호 (선택)</b><input value={editForm.bizNumber || ""} onChange={e=>setEditForm({...editForm, bizNumber: e.target.value})} className="border p-2 w-full rounded outline-none" placeholder="숫자만 입력" /></label>
+                                                            <label className="col-span-1"><b>업태 (선택)</b><input value={editForm.bizType || ""} onChange={e=>setEditForm({...editForm, bizType: e.target.value})} className="border p-2 w-full rounded outline-none" placeholder="예: 서비스업" /></label>
+                                                            <label className="col-span-1"><b>종목 (선택)</b><input value={editForm.bizItem || ""} onChange={e=>setEditForm({...editForm, bizItem: e.target.value})} className="border p-2 w-full rounded outline-none" placeholder="예: 방역소독" /></label>
                                                             
                                                             <label className="col-span-1"><b>담당 대원 *</b><select value={editForm.manager || ""} onChange={e=>setEditForm({...editForm, manager: e.target.value})} className="border p-2 w-full rounded outline-none">{staffList.map(s=><option key={s}>{s}</option>)}</select></label>
                                                             <label className="col-span-1"><b>연락처 *</b><input value={editForm.phone || ""} onChange={e=>setEditForm({...editForm, phone: e.target.value})} className="border p-2 w-full rounded outline-none" placeholder="필수 입력" /></label>
@@ -1742,6 +1747,9 @@
                                                                 {selectedItem.bizNumber || "미등록"} 
                                                                 <span className="font-sans text-gray-500 text-[11px] ml-3 font-normal">대표: <span className="font-bold">{selectedItem.clientRepName || "미기입"}</span></span>
                                                             </p>
+                                                            {(selectedItem.bizType || selectedItem.bizItem) && (
+                                                                <p className="font-sans text-gray-600 text-[11px] mt-1">업태: <span className="font-bold">{selectedItem.bizType || "-"}</span> · 종목: <span className="font-bold">{selectedItem.bizItem || "-"}</span></p>
+                                                            )}
                                                         </div>
 
                                                         {/* 💡 [쥐트랩 패치] 상세 정보 요약 보드 */}
@@ -2559,6 +2567,8 @@
                                     {regKind === "active" && (<>
                                     <label className="col-span-1"><b>대표자명 (선택)</b><input name="clientRepName" className="w-full p-2 border rounded-lg mt-1" placeholder="업체 대표 이름" /></label>
                                     <label className="col-span-1"><b>사업자번호 (선택)</b><input name="bizNumber" className="w-full p-2 border rounded-lg mt-1" placeholder="숫자만 입력" /></label>
+                                    <label className="col-span-1"><b>업태 (선택)</b><input name="bizType" className="w-full p-2 border rounded-lg mt-1" placeholder="예: 서비스업" /></label>
+                                    <label className="col-span-1"><b>종목 (선택)</b><input name="bizItem" className="w-full p-2 border rounded-lg mt-1" placeholder="예: 방역소독" /></label>
                                     </>)}
                                     <label className="col-span-1"><b>담당 대원 *</b><select name="manager" className="w-full p-2 border rounded-lg mt-1">{staffList.map(s=><option key={s}>{s}</option>)}</select></label>
                                     {regKind === "prospect" && (
