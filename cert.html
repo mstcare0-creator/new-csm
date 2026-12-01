@@ -33,7 +33,7 @@
         const CERT_ISSUER = { name: "주)모바일솔루션즈", address: "부산 강서구 명지국제2로28번길 24, 620호", reps: "구승재, 구태원" };
         const COMPANY_SEAL_URL = "https://mstcare0-creator.github.io/mstc-crm/seal.png"; 
 
-        function App() {
+        function CertApp() {
             const [bizNum, setBizNum] = useState("");
             const [clientData, setClientData] = useState(null);
             const [availableHistories, setAvailableHistories] = useState([]);
@@ -216,6 +216,132 @@
                             </div>
                         </div>
                     )}
+                </div>
+            );
+        }
+
+        function ReportView({ r }) {
+          const metric = { background: '#eff6f5', padding: 14, borderRadius: 10 };
+          const th = { padding: '8px 6px', borderBottom: '1px solid #dfe8e7', textAlign: 'left', verticalAlign: 'top', fontSize: 13 };
+          return (
+            <div id="print-area" style={{ background: '#fff', color: '#183337', padding: 20, borderRadius: 12, lineHeight: 1.5 }}>
+              <div style={{ fontSize: 11, color: '#62777a' }}>MS TOTAL CARE · Total Bio-Hygiene</div>
+              <h2 style={{ fontSize: 20, fontWeight: 800, borderBottom: '2px solid #087b70', paddingBottom: 10, margin: '4px 0 10px' }}>월간 {r.official ? '식품안심' : '위생관리'} 리포트</h2>
+              <p style={{ fontSize: 14 }}><b>{r.company.name || '업체명 미입력'}</b> | {r.date} | 담당 {r.inspector}</p>
+              {r.company.address && <p style={{ fontSize: 13, color: '#555' }}>{r.company.address}</p>}
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(150px,1fr))', gap: 10, margin: '14px 0' }}>
+                <div style={metric}><div style={{ fontSize: 11, color: '#62777a' }}>{r.official ? '지정 대비 예상점수' : 'MS 자체 위생관리지수'}</div><div style={{ fontSize: 26, fontWeight: 800 }}>{r.total === null ? '—' : r.total + '점'}</div>{r.missing ? <div style={{ fontSize: 11 }}>잠정 점수 · 미확인 {r.missing}개</div> : null}</div>
+                <div style={metric}><div style={{ fontSize: 11, color: '#62777a' }}>평가 결과</div><div style={{ fontSize: 18, fontWeight: 800 }}>{r.status}</div>{r.official ? <div style={{ fontSize: 11 }}>기준 85점 이상 · 필수항목 충족</div> : null}</div>
+                {r.official && <div style={metric}><div style={{ fontSize: 11, color: '#62777a' }}>기본분야</div><div style={{ fontSize: 18, fontWeight: 800 }}>{r.fail ? '개선 필요' : r.baseOk ? '전체 적합 / 비해당 확인' : '미확인'}</div><div style={{ fontSize: 11 }}>일반 {r.general === null ? '—' : Math.round(r.general)}점 + 공통 {r.bp}점</div></div>}
+              </div>
+              {r.prev !== '' && r.prev !== null && r.total !== null && <p style={{ fontSize: 13 }}>전월 대비 {r.total - Number(r.prev)}점 (입력값 기준)</p>}
+              <h3 style={{ fontWeight: 700, margin: '16px 0 6px' }}>분야별 점검 현황</h3>
+              {r.groups.map(z => (
+                <div key={z.k} style={{ marginBottom: 8 }}>
+                  <div style={{ fontSize: 13 }}>{z.k} <b>{z.v === null ? '미평가' : Math.round(z.v) + '점'}</b></div>
+                  <div style={{ height: 8, background: '#dce9e7', borderRadius: 8, overflow: 'hidden' }}><div style={{ height: '100%', width: (z.v || 0) + '%', background: '#087b70' }} /></div>
+                </div>
+              ))}
+              <h3 style={{ fontWeight: 700, margin: '16px 0 6px' }}>주요 개선 항목 ({r.bad.length}건)</h3>
+              <table style={{ width: '100%', borderCollapse: 'collapse' }}><tbody>
+                {r.bad.length ? r.bad.map((x, i) => <tr key={i}><td style={{ ...th, width: '60%' }}>{x.text}</td><td style={th}>{x.v}{x.n ? ' · ' + x.n : ''}</td></tr>) : <tr><td style={th}>기록된 개선 항목 없음 (미확인 제외)</td></tr>}
+              </tbody></table>
+              <h3 style={{ fontWeight: 700, margin: '16px 0 6px' }}>전문 방역관리</h3>
+              <table style={{ width: '100%', borderCollapse: 'collapse' }}><tbody>
+                {r.pest.map((x, i) => <tr key={i}><td style={{ ...th, width: '60%' }}>{x.text}</td><td style={th}>{x.v || '미확인'} {x.n}</td></tr>)}
+              </tbody></table>
+              {r.photos.length > 0 && <h3 style={{ fontWeight: 700, margin: '16px 0 6px' }}>현장 개선 사진 및 권고</h3>}
+              {r.photos.map((p, i) => (
+                <div key={i} style={{ marginBottom: 12, breakInside: 'avoid' }}>
+                  <p style={{ fontWeight: 700 }}>{p.t}</p>
+                  {p.img && <img src={p.img} alt="" style={{ maxWidth: 220, maxHeight: 160, objectFit: 'contain' }} />}
+                  <p style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', fontSize: 13 }}>{p.d}</p>
+                </div>
+              ))}
+              <h3 style={{ fontWeight: 700, margin: '16px 0 6px' }}>금월 방역 조치</h3><p style={{ whiteSpace: 'pre-wrap', fontSize: 13 }}>{r.action || '미입력'}</p>
+              <h3 style={{ fontWeight: 700, margin: '16px 0 6px' }}>종합 소견</h3><p style={{ whiteSpace: 'pre-wrap', fontSize: 13 }}>{r.opinion || '미입력'}</p>
+              <h3 style={{ fontWeight: 700, margin: '16px 0 6px' }}>차월 중점 관리</h3><p style={{ whiteSpace: 'pre-wrap', fontSize: 13 }}>{r.next || '미입력'}</p>
+              <p style={{ fontSize: 11, color: '#62777a', marginTop: 14 }}>본 자료는 MS토탈케어 자체 점검 결과이며 정부 공식 지정 결과가 아닙니다. {r.official ? '비해당은 원본 기준 및 근거 확인 후 적용하며 세부 적용 여부는 공식 평가기관 확인이 필요합니다.' : '자체 점수는 공식 지정평가 점수와 다릅니다.'}</p>
+            </div>
+          );
+        }
+        
+
+        function ReportApp() {
+            const [biz, setBiz] = useState("");
+            const [list, setList] = useState(null);
+            const [report, setReport] = useState(null);
+            const [loading, setLoading] = useState(false);
+            const [error, setError] = useState("");
+            const clean = biz.replace(/[^0-9]/g, "");
+
+            const search = (e) => {
+                e.preventDefault(); setError(""); setList(null); setReport(null);
+                if (clean.length !== 10) { setError("사업자등록번호 10자리를 숫자로 입력해주세요."); return; }
+                setLoading(true);
+                sb.rpc('report_list', { p_biz: clean }).then(({ data, error: err }) => {
+                    setLoading(false);
+                    if (err) { setError("서버와 통신할 수 없습니다. 잠시 후 다시 시도해주세요."); return; }
+                    if (!data || data.length === 0) { setError("발급된 위생리포트가 없습니다. 사업자번호를 확인하시거나 담당자에게 문의해주세요."); return; }
+                    setList(data);
+                });
+            };
+            const open = (id) => {
+                setLoading(true);
+                sb.rpc('report_get', { p_biz: clean, p_id: id }).then(({ data, error: err }) => {
+                    setLoading(false);
+                    if (err || !data) { setError("리포트를 불러오지 못했습니다."); return; }
+                    setReport(data);
+                });
+            };
+
+            return (
+                <div className="max-w-3xl mx-auto bg-white p-6 md:p-10 rounded-3xl shadow-xl border border-gray-100">
+                    {!report && (
+                        <div>
+                            <div className="text-center mb-8">
+                                <h1 className="text-2xl md:text-3xl font-bold text-[#0B5E4D] mb-2">🧼 위생리포트 조회</h1>
+                                <p className="text-sm text-gray-500 font-medium">MSTC방역 고객사 전용 · 월간 위생점검 결과</p>
+                            </div>
+                            <form onSubmit={search} className="max-w-md mx-auto flex flex-col gap-4">
+                                <input type="text" inputMode="numeric" value={biz} onChange={e => setBiz(e.target.value)} placeholder="사업자등록번호 입력 (- 제외)" className="w-full p-4 border-2 rounded-xl text-center font-bold tracking-[0.2em] outline-none bg-gray-50 focus:border-[#0B5E4D] focus:bg-white transition-all text-lg" />
+                                <button type="submit" disabled={loading} className="w-full bg-[#0B5E4D] text-white py-4 rounded-xl font-bold hover:bg-[#084b3e] disabled:opacity-50 shadow-md">{loading ? "조회 중..." : "위생리포트 조회하기"}</button>
+                                {error && <p className="text-red-500 text-sm font-bold text-center bg-red-50 py-2 rounded-lg">{error}</p>}
+                            </form>
+                            {list && (
+                                <div className="max-w-md mx-auto mt-6 space-y-2">
+                                    {list.map(it => (
+                                        <button key={it.id} onClick={() => open(it.id)} className="w-full text-left p-4 rounded-2xl border bg-gray-50 hover:bg-emerald-50 flex justify-between items-center">
+                                            <span><b>{String(it.date).split('-')[0]}년 {String(it.date).split('-')[1]}월</b> <span className="text-xs text-gray-500">({it.mode === 2 ? '식품안심 대비' : '월간 점검'})</span><br /><span className="text-xs text-gray-500">{it.status}</span></span>
+                                            <span className="text-xl font-extrabold text-[#0B5E4D]">{it.score === null ? '—' : it.score + '점'}</span>
+                                        </button>
+                                    ))}
+                                </div>
+                            )}
+                        </div>
+                    )}
+                    {report && (
+                        <div>
+                            <div className="flex gap-2 mb-4 print:hidden">
+                                <button onClick={() => setReport(null)} className="px-4 py-2.5 bg-white border border-gray-300 text-gray-700 rounded-xl text-sm font-bold">← 목록</button>
+                                <button onClick={() => window.print()} className="px-4 py-2.5 bg-[#0B5E4D] text-white rounded-xl text-sm font-bold shadow-md">🖨️ 인쇄 / PDF 저장</button>
+                            </div>
+                            <ReportView r={report} />
+                        </div>
+                    )}
+                </div>
+            );
+        }
+
+        function App() {
+            const [tab, setTab] = useState("cert");
+            return (
+                <div>
+                    <div className="max-w-3xl mx-auto mb-4 grid grid-cols-2 gap-2 print:hidden">
+                        <button onClick={() => setTab("cert")} className={`py-3 rounded-2xl font-bold text-sm border ${tab === "cert" ? "bg-[#0B5E4D] text-white border-[#0B5E4D]" : "bg-white text-gray-700"}`}>📄 소독증명서</button>
+                        <button onClick={() => setTab("report")} className={`py-3 rounded-2xl font-bold text-sm border ${tab === "report" ? "bg-[#0B5E4D] text-white border-[#0B5E4D]" : "bg-white text-gray-700"}`}>🧼 위생리포트</button>
+                    </div>
+                    {tab === "cert" ? <CertApp /> : <ReportApp />}
                 </div>
             );
         }
