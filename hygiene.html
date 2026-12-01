@@ -14,17 +14,15 @@
   body{font-family:'Noto Sans KR',sans-serif;background:#eef3f4;margin:0;-webkit-text-size-adjust:100%}
   input,select,textarea,button{font-family:inherit}
   input,select,textarea{font-size:16px}
-  @media print{
-    body *{visibility:hidden}
-    #print-area,#print-area *{visibility:visible}
-    #print-area{position:absolute;left:0;top:0;width:100%;padding:0}
-    @page{size:A4;margin:13mm}
-  }
-    @media print{
-      #print-area, #print-area *{-webkit-print-color-adjust:exact !important;print-color-adjust:exact !important}
-      #print-area{box-sizing:border-box !important;width:100% !important;max-width:none !important;padding:0 !important;border-radius:0 !important;overflow:visible !important}
-      .rpt tr, .rpt img{break-inside:avoid}
-      .rpt h3{break-after:avoid}
+    @page report { size: A4 portrait; margin: 12mm; }
+    @media print {
+      .rpt { page: report; border-radius: 0 !important; box-sizing: border-box; }
+      .rpt, .rpt * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      body:has(.rpt) { padding: 0 !important; background: #fff !important; }
+      body:has(.rpt) * { visibility: visible !important; }
+      body:has(.rpt) .rptwrap { box-shadow: none !important; border: 0 !important; padding: 0 !important; margin: 0 !important; max-width: none !important; border-radius: 0 !important; background: #fff !important; }
+      body:has(.rpt) #print-area { position: static !important; width: auto !important; margin: 0 !important; }
+      .rpt tr, .rpt img { break-inside: avoid; }
     }
 </style>
 </head>
@@ -42,7 +40,7 @@ function optionsFor(x, mode) {
   const official = mode === 2;
   if (official && x.group === '기본분야') return ['적합', '부적합', '보완', ...(x.na ? ['비해당'] : [])];
   if (official && x.group === '공통분야') return ['미충족', '충족'];
-  if (official && x.group !== 'MS 전문방역') return [...Array.from({ length: Math.floor(x.max) + 1 }, (_, n) => String(n)), ...(x.na ? ['비해당'] : [])];
+  if (official && x.group !== 'MS 전문방역') return [String(Math.floor(x.max)), '0', ...(x.na ? ['비해당'] : [])]; // 부분점수 없음: 만점 또는 0점
   return ['양호', '개선 필요', '부적합', '비해당'];
 }
 function bestOf(x, mode) {
@@ -359,7 +357,7 @@ function Main({ user }) {
   };
 
   const Header = ({ children }) => (
-    <div className="sticky top-0 z-20 bg-[#073f42] text-white px-3 py-2.5 flex items-center gap-2 shadow">{children}</div>
+    <div className="print:hidden sticky top-0 z-20 bg-[#073f42] text-white px-3 py-2.5 flex items-center gap-2 shadow">{children}</div>
   );
 
   // ───────── 업체 선택 ─────────
@@ -434,7 +432,7 @@ function Main({ user }) {
           <span className="font-bold flex-1 text-sm truncate">{viewReport.company.name}</span>
           <button onClick={() => window.print()} className="text-sm bg-emerald-500 px-3 py-1.5 rounded-lg font-bold">인쇄/PDF</button>
         </Header>
-        <div className="p-3"><ReportView r={viewReport} /></div>
+        <div className="p-3 rptwrap"><ReportView r={viewReport} /></div>
       </div>
     );
   }
@@ -483,7 +481,7 @@ function Main({ user }) {
                   {x.reason && cur === '비해당' && <div className="text-[11px] text-gray-400 mt-1">비해당 기준: {x.reason}</div>}
                   <div className="flex flex-wrap gap-2 mt-3">
                     {opts.map(o => (
-                      <button key={o} onClick={() => pickOpt(i, x, o)} className={`flex-1 min-w-[64px] py-3 rounded-xl border-2 text-sm font-bold ${cur === o ? TONE_ON[tone(x, o, mode)] : 'bg-white text-gray-700 border-gray-200'}`}>{mode === 2 && /^\d+$/.test(o) ? o + '점' : o}</button>
+                      <button key={o} onClick={() => pickOpt(i, x, o)} className={`flex-1 min-w-[64px] py-3 rounded-xl border-2 text-sm font-bold ${cur === o ? TONE_ON[tone(x, o, mode)] : 'bg-white text-gray-700 border-gray-200'}`}>{mode === 2 && /^\d+$/.test(o) ? (o === '0' ? '미충족 0점' : '충족 ' + o + '점') : o}</button>
                     ))}
                   </div>
                   {needNote && <input value={note} onChange={e => setItem(i, { n: e.target.value })} placeholder={cur === '비해당' ? '비해당 근거 (필수)' : '확인 근거 / 메모'} className="mt-2 w-full p-3 border rounded-xl text-sm" />}
