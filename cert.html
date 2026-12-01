@@ -2,6 +2,7 @@
 <html lang="ko">
 <head>
     <meta charset="UTF-8">
+    <meta http-equiv="Cache-Control" content="no-cache, must-revalidate">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>MSTC방역 소독증명서 발급 포털</title>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
@@ -416,6 +417,7 @@
                         <button onClick={() => setTab("report")} className={`py-3 rounded-2xl font-bold text-sm border ${tab === "report" ? "bg-[#0B5E4D] text-white border-[#0B5E4D]" : "bg-white text-gray-700"}`}>🧼 위생리포트</button>
                     </div>
                     {tab === "cert" ? <CertApp /> : <ReportApp />}
+                    <p className="text-center text-[10px] text-gray-300 mt-4 print:hidden">위생리포트 새 버전 v3 · 2026-12-01</p>
                 </div>
             );
         }
