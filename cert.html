@@ -20,11 +20,15 @@
             @page { size: A4 portrait; margin: 0mm; }
             body { background-color: white; }
         }
-        @media print{
-      #print-area, #print-area *{-webkit-print-color-adjust:exact !important;print-color-adjust:exact !important}
-      #print-area{box-sizing:border-box !important;width:100% !important;max-width:none !important;padding:0 !important;border-radius:0 !important;overflow:visible !important}
-      .rpt tr, .rpt img{break-inside:avoid}
-      .rpt h3{break-after:avoid}
+        @page report { size: A4 portrait; margin: 12mm; }
+    @media print {
+      .rpt { page: report; border-radius: 0 !important; box-sizing: border-box; }
+      .rpt, .rpt * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      body:has(.rpt) { padding: 0 !important; background: #fff !important; }
+      body:has(.rpt) * { visibility: visible !important; }
+      body:has(.rpt) .rptwrap { box-shadow: none !important; border: 0 !important; padding: 0 !important; margin: 0 !important; max-width: none !important; border-radius: 0 !important; background: #fff !important; }
+      body:has(.rpt) #print-area { position: static !important; width: auto !important; margin: 0 !important; }
+      .rpt tr, .rpt img { break-inside: avoid; }
     }
     </style>
 </head>
@@ -371,7 +375,7 @@
             };
 
             return (
-                <div className="max-w-3xl mx-auto bg-white p-6 md:p-10 rounded-3xl shadow-xl border border-gray-100">
+                <div className="rptwrap max-w-3xl mx-auto bg-white p-6 md:p-10 rounded-3xl shadow-xl border border-gray-100">
                     {!report && (
                         <div>
                             <div className="text-center mb-8">
@@ -417,7 +421,7 @@
                         <button onClick={() => setTab("report")} className={`py-3 rounded-2xl font-bold text-sm border ${tab === "report" ? "bg-[#0B5E4D] text-white border-[#0B5E4D]" : "bg-white text-gray-700"}`}>🧼 위생리포트</button>
                     </div>
                     {tab === "cert" ? <CertApp /> : <ReportApp />}
-                    <p className="text-center text-[10px] text-gray-300 mt-4 print:hidden">위생리포트 새 버전 v3 · 2026-12-01</p>
+                    <p className="text-center text-[10px] text-gray-300 mt-4 print:hidden">위생리포트 새 버전 v4 · 2026-12-01</p>
                 </div>
             );
         }
