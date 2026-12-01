@@ -58,21 +58,20 @@
                 
                 setLoading(true); setError(""); setClientData(null); setSealImgFailed(false);
                 
-                sb.from('companies').select('payload')
-                    .then(({ data: rows, error }) => {
-                        if (error) throw error;
-                        const data = (rows || []).map(r => r.payload);
-                        const cleanInput = bizNum.replace(/-/g, "").trim();
-                        const found = data.find(d => d.bizNumber && d.bizNumber.replace(/-/g, "").trim() === cleanInput);
-                        
-                        if(found) {
+                const cleanInput = bizNum.replace(/[^0-9]/g, "");
+                if (cleanInput.length !== 10) { setError("사업자등록번호 10자리를 숫자로 입력해주세요."); setLoading(false); return; }
+                sb.rpc('cert_lookup', { p_biz: cleanInput })
+                    .then(({ data: found, error: rpcErr }) => {
+                        if (rpcErr) throw rpcErr;
+                        if (found) {
                             const sixMonthsAgo = new Date();
                             sixMonthsAgo.setMonth(sixMonthsAgo.getMonth() - 6);
 
                             const histories = (found.history || [])
-                                .filter(h => h.type === "방역" && new Date(h.date) >= sixMonthsAgo)
+                                .map(h => ({ ...h, date: String(h.date || "").replace(/[\.\/]/g, "-") }))
+                                .filter(h => h.type === "방역" && h.date && new Date(h.date) >= sixMonthsAgo)
                                 .sort((a,b) => new Date(b.date) - new Date(a.date));
-                                
+
                             if(histories.length > 0) {
                                 setClientData(found);
                                 setAvailableHistories(histories);
