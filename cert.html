@@ -20,9 +20,13 @@
             @page { size: A4 portrait; margin: 0mm; }
             body { background-color: white; }
         }
-        @page report { size: A4 portrait; margin: 12mm; }
+        .rpt-body { padding: 26px 24px !important; }
+    .rpt-gap { height: 0; }
     @media print {
-      .rpt { page: report; border-radius: 0 !important; box-sizing: border-box; }
+      @page { size: A4 portrait; margin: 0; }
+      .rpt { border-radius: 0 !important; }
+      .rpt-body { padding: 0 17mm !important; }
+      .rpt-gap { height: 15mm; }
       .rpt, .rpt * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
       body:has(.rpt) { padding: 0 !important; background: #fff !important; }
       body:has(.rpt) * { visibility: visible !important; }
@@ -238,7 +242,7 @@
           const chipColor = v => v === '부적합' || v === '0' ? '#b42318' : '#b7791f';
           const clean = t => String(t || '').replace(/^[\s\-‧·•]+/, '').replace(/\s+/g, ' ').trim();
           const maxScore = r.official ? 111 : 100;
-          const H = ({ children }) => <div style={{ borderLeft: '4px solid ' + BRAND, paddingLeft: 10, fontWeight: 800, fontSize: 16, margin: '26px 0 12px', breakAfter: 'avoid' }}>{children}</div>;
+          const H = ({ children }) => <div style={{ borderLeft: '4px solid ' + BRAND, paddingLeft: 10, fontWeight: 800, fontSize: 16, margin: '34px 0 14px', breakAfter: 'avoid' }}>{children}</div>;
           const Chip = ({ color, children }) => <span style={{ display: 'inline-block', border: '1.5px solid ' + color, color, borderRadius: 999, padding: '1px 9px', fontSize: 12, fontWeight: 700, whiteSpace: 'nowrap' }}>{children}</span>;
           const pct = r.total === null ? 0 : Math.min(100, Math.max(0, r.total));
           const C = 2 * Math.PI * 52;
@@ -250,8 +254,12 @@
             : r.baseOk ? { c: '#0b7a5e', t: '전체 적합', d: '기본분야 모든 항목이 적합(또는 비해당 근거 확인)으로 확인되었습니다.' }
             : { c: '#6b7c7a', t: '확인 중', d: '아직 확인하지 않은 기본분야 항목이 있습니다.' };
           return (
-            <div id="print-area" className="rpt" style={{ background: '#fff', color: INK, padding: '26px 24px', borderRadius: 14, lineHeight: 1.55, borderTop: '8px solid ' + BRAND }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 8, flexWrap: 'wrap' }}>
+            <div id="print-area" className="rpt" style={{ background: '#fff', color: INK, borderRadius: 14, lineHeight: 1.6 }}>
+            <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+              <thead><tr><td style={{ padding: 0 }}><div className="rpt-gap" /></td></tr></thead>
+              <tfoot><tr><td style={{ padding: 0 }}><div className="rpt-gap" /></td></tr></tfoot>
+              <tbody><tr><td className="rpt-body" style={{ padding: 0, verticalAlign: 'top' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 8, flexWrap: 'wrap', borderTop: '5px solid ' + BRAND, paddingTop: 14 }}>
                 <div style={{ fontSize: 12, letterSpacing: '0.18em', fontWeight: 800, color: BRAND }}>MS TOTAL CARE</div>
                 <div style={{ fontSize: 12, color: MUTE }}>Total Bio-Hygiene Report</div>
               </div>
@@ -259,7 +267,7 @@
               <div style={{ fontSize: 26, fontWeight: 800, lineHeight: 1.25, marginTop: 2 }}>{r.company.name || '업체명 미입력'}</div>
               {r.company.address && <div style={{ fontSize: 13, color: MUTE, marginTop: 4 }}>{r.company.address}</div>}
         
-              <div style={{ display: 'flex', gap: 18, alignItems: 'center', flexWrap: 'wrap', marginTop: 22, padding: '18px 0', borderTop: '1px solid ' + LINE, borderBottom: '1px solid ' + LINE }}>
+              <div style={{ display: 'flex', gap: 18, alignItems: 'center', flexWrap: 'wrap', marginTop: 26, padding: '24px 0', borderTop: '1px solid ' + LINE, borderBottom: '1px solid ' + LINE }}>
                 <div style={{ textAlign: 'center', flex: '0 0 auto', margin: '0 auto' }}>
                   <svg viewBox="0 0 120 120" width="150" height="150" style={{ display: 'block' }}>
                     <circle cx="60" cy="60" r="52" fill="none" stroke="#e3ecea" strokeWidth="10" />
@@ -283,7 +291,7 @@
               </div>
         
               {r.official && (
-                <div style={{ marginTop: 18, border: '1.5px solid ' + baseBox.c, borderRadius: 10, padding: '12px 14px', breakInside: 'avoid' }}>
+                <div style={{ marginTop: 24, border: '1.5px solid ' + baseBox.c, borderRadius: 10, padding: '14px 18px', breakInside: 'avoid' }}>
                   <div style={{ fontWeight: 800, color: baseBox.c }}>기본분야(필수조건) · {baseBox.t}</div>
                   <div style={{ fontSize: 12.5, marginTop: 4 }}>{baseBox.d}</div>
                   <div style={{ fontSize: 11.5, color: MUTE, marginTop: 6 }}>※ 기본분야는 식품안심업소 지정의 필수조건입니다. 모든 항목이 '적합'이어야 하며, 하나라도 부적합·보완이면 점수와 관계없이 지정되지 않습니다.</div>
@@ -293,8 +301,8 @@
               <H>분야별 점검 현황</H>
               <div style={{ breakInside: 'avoid' }}>
                 {r.groups.map(z => (
-                  <div key={z.k} style={{ marginBottom: 12 }}>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13.5, marginBottom: 4 }}>
+                  <div key={z.k} style={{ marginBottom: 16 }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13.5, marginBottom: 6 }}>
                       <span>{z.k}</span><b style={{ color: scoreColor(z.v === null ? null : Math.round(z.v)) }}>{z.v === null ? '미평가' : Math.round(z.v) + '점'}</b>
                     </div>
                     <svg viewBox="0 0 100 8" preserveAspectRatio="none" width="100%" height="9" style={{ display: 'block' }}>
@@ -311,7 +319,7 @@
               ) : (
                 <div style={{ border: '1px solid ' + LINE, borderRadius: 10, overflow: 'hidden' }}>
                   {r.bad.map((x, i) => (
-                    <div key={i} style={{ display: 'flex', gap: 12, alignItems: 'flex-start', padding: '10px 12px', borderTop: i ? '1px solid ' + LINE : 'none', breakInside: 'avoid' }}>
+                    <div key={i} style={{ display: 'flex', gap: 12, alignItems: 'flex-start', padding: '13px 16px', borderTop: i ? '1px solid ' + LINE : 'none', breakInside: 'avoid' }}>
                       <div style={{ flex: 1, fontSize: 13 }}>{clean(x.text)}{x.n ? <div style={{ fontSize: 12, color: MUTE, marginTop: 2 }}>메모: {x.n}</div> : null}</div>
                       <Chip color={chipColor(x.v)}>{/^\d+$/.test(x.v) && x.max ? x.v + ' / ' + x.max + '점' : x.v}</Chip>
                     </div>
@@ -323,7 +331,7 @@
                 <H>전문 방역관리</H>
                 <div style={{ border: '1px solid ' + LINE, borderRadius: 10, overflow: 'hidden' }}>
                   {shownPest.map((x, i) => (
-                    <div key={i} style={{ display: 'flex', gap: 12, alignItems: 'center', padding: '9px 12px', borderTop: i ? '1px solid ' + LINE : 'none', breakInside: 'avoid' }}>
+                    <div key={i} style={{ display: 'flex', gap: 12, alignItems: 'center', padding: '11px 16px', borderTop: i ? '1px solid ' + LINE : 'none', breakInside: 'avoid' }}>
                       <div style={{ flex: 1, fontSize: 13 }}>{clean(x.text)}{x.n ? <span style={{ color: MUTE }}> · {x.n}</span> : null}</div>
                       <Chip color={x.v === '양호' ? '#0b7a5e' : x.v === '비해당' ? '#6b7c7a' : chipColor(x.v)}>{x.v}</Chip>
                     </div>
@@ -334,13 +342,15 @@
               {[['금월 방역 조치', r.action], ['종합 소견', r.opinion], ['차월 중점 관리', r.next]].filter(([, t]) => hasText(t)).map(([k, t]) => (
                 <div key={k} style={{ breakInside: 'avoid' }}>
                   <H>{k}</H>
-                  <div style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', fontSize: 13.5, border: '1px solid ' + LINE, borderRadius: 10, padding: '12px 14px' }}>{t}</div>
+                  <div style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', fontSize: 13.5, border: '1px solid ' + LINE, borderRadius: 10, padding: '14px 18px' }}>{t}</div>
                 </div>
               ))}
         
               <div style={{ marginTop: 28, paddingTop: 12, borderTop: '1px solid ' + LINE, fontSize: 11, color: MUTE }}>
                 본 자료는 MS토탈케어 자체 점검 결과이며 정부 공식 지정 결과가 아닙니다. {r.official ? '비해당은 원본 기준 및 근거 확인 후 적용하며 세부 적용 여부는 공식 평가기관 확인이 필요합니다.' : '자체 점수는 공식 지정평가 점수와 다릅니다.'}
               </div>
+              </td></tr></tbody>
+            </table>
             </div>
           );
         }
@@ -421,7 +431,7 @@
                         <button onClick={() => setTab("report")} className={`py-3 rounded-2xl font-bold text-sm border ${tab === "report" ? "bg-[#0B5E4D] text-white border-[#0B5E4D]" : "bg-white text-gray-700"}`}>🧼 위생리포트</button>
                     </div>
                     {tab === "cert" ? <CertApp /> : <ReportApp />}
-                    <p className="text-center text-[10px] text-gray-300 mt-4 print:hidden">위생리포트 새 버전 v4 · 2026-12-01</p>
+                    <p className="text-center text-[10px] text-gray-300 mt-4 print:hidden">위생리포트 새 버전 v5 · 2026-12-01</p>
                 </div>
             );
         }
