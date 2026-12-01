@@ -19,6 +19,12 @@
             @page { size: A4 portrait; margin: 0mm; }
             body { background-color: white; }
         }
+        @media print{
+      #print-area, #print-area *{-webkit-print-color-adjust:exact !important;print-color-adjust:exact !important}
+      #print-area{box-sizing:border-box !important;width:100% !important;max-width:none !important;padding:0 !important;border-radius:0 !important;overflow:visible !important}
+      .rpt tr, .rpt img{break-inside:avoid}
+      .rpt h3{break-after:avoid}
+    }
     </style>
 </head>
 <body class="p-4 md:p-8">
@@ -224,7 +230,7 @@
           const metric = { background: '#eff6f5', padding: 14, borderRadius: 10 };
           const th = { padding: '8px 6px', borderBottom: '1px solid #dfe8e7', textAlign: 'left', verticalAlign: 'top', fontSize: 13 };
           return (
-            <div id="print-area" style={{ background: '#fff', color: '#183337', padding: 20, borderRadius: 12, lineHeight: 1.5 }}>
+            <div id="print-area" className="rpt" style={{ background: '#fff', color: '#183337', padding: 20, borderRadius: 12, lineHeight: 1.5 }}>
               <div style={{ fontSize: 11, color: '#62777a' }}>MS TOTAL CARE · Total Bio-Hygiene</div>
               <h2 style={{ fontSize: 20, fontWeight: 800, borderBottom: '2px solid #087b70', paddingBottom: 10, margin: '4px 0 10px' }}>월간 {r.official ? '식품안심' : '위생관리'} 리포트</h2>
               <p style={{ fontSize: 14 }}><b>{r.company.name || '업체명 미입력'}</b> | {r.date} | 담당 {r.inspector}</p>
@@ -234,6 +240,7 @@
                 <div style={metric}><div style={{ fontSize: 11, color: '#62777a' }}>평가 결과</div><div style={{ fontSize: 18, fontWeight: 800 }}>{r.status}</div>{r.official ? <div style={{ fontSize: 11 }}>기준 85점 이상 · 필수항목 충족</div> : null}</div>
                 {r.official && <div style={metric}><div style={{ fontSize: 11, color: '#62777a' }}>기본분야</div><div style={{ fontSize: 18, fontWeight: 800 }}>{r.fail ? '개선 필요' : r.baseOk ? '전체 적합 / 비해당 확인' : '미확인'}</div><div style={{ fontSize: 11 }}>일반 {r.general === null ? '—' : Math.round(r.general)}점 + 공통 {r.bp}점</div></div>}
               </div>
+              {r.official && <p style={{ fontSize: 12, background: '#fff6e5', border: '1px solid #f0c987', borderRadius: 8, padding: '8px 10px', margin: '0 0 10px' }}>※ <b>기본분야는 필수조건</b>입니다. 모든 항목이 '적합'이어야 식품안심업소 지정이 가능하며, 하나라도 부적합·보완이면 점수와 관계없이 지정되지 않습니다.</p>}
               {r.prev !== '' && r.prev !== null && r.total !== null && <p style={{ fontSize: 13 }}>전월 대비 {r.total - Number(r.prev)}점 (입력값 기준)</p>}
               <h3 style={{ fontWeight: 700, margin: '16px 0 6px' }}>분야별 점검 현황</h3>
               {r.groups.map(z => (
