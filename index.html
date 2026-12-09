@@ -99,6 +99,8 @@
             const [showAll, setShowAll] = React.useState(false);
             const [notes, setNotes] = React.useState({});
             const [err, setErr] = React.useState("");
+            const [editId, setEditId] = React.useState(null);
+            const [draft, setDraft] = React.useState({});
             const load = React.useCallback(async () => {
                 const { data, error } = await sb.from('owner_requests').select('*').order('created_at', { ascending: false }).limit(200);
                 if (error) { setErr(error.message.includes('owner_requests') ? "요청함 테이블이 아직 없어요 (SQL 실행 필요)" : error.message); return; }
@@ -115,6 +117,18 @@
                 const staff_note = notes[r.id] !== undefined ? notes[r.id] : (r.staff_note || null);
                 const { error } = await sb.from('owner_requests').update({ status, staff_note, updated_at: new Date().toISOString() }).eq('id', r.id);
                 if (error) { alert("⚠️ 저장 실패: " + error.message); return; }
+                load();
+            };
+            const startEdit = r => { setEditId(r.id); setDraft({ kind: r.kind, message: r.message || '', contact: r.contact || '' }); };
+            const saveEdit = async r => {
+                const { error } = await sb.from('owner_requests').update({ kind: draft.kind, message: draft.message, contact: draft.contact, updated_at: new Date().toISOString() }).eq('id', r.id);
+                if (error) { alert("⚠️ 수정 실패: " + error.message); return; }
+                setEditId(null); load();
+            };
+            const remove = async r => {
+                if (!confirm(`${r.company_name || '이 매장'}의 '${r.kind}' 요청을 삭제할까요?\n삭제하면 사장님 광장 화면에서도 사라지고 되돌릴 수 없어요.`)) return;
+                const { error } = await sb.from('owner_requests').delete().eq('id', r.id);
+                if (error) { alert("⚠️ 삭제 실패: " + error.message + "\n(Supabase에서 삭제 권한 SQL을 실행했는지 확인해 주세요)"); return; }
                 load();
             };
             const list = showAll ? rows : rows.filter(r => r.status === '접수' || r.status === '처리중');
@@ -150,7 +164,19 @@
                                                 <span className="text-xs text-gray-500">{fmt(r.created_at)}</span>
                                                 <span className={`ml-auto text-xs font-bold px-2 py-1 rounded-full ${stCls(r.status)}`}>{r.status}</span>
                                             </div>
-                                            {r.message && <p className="mt-2 text-sm whitespace-pre-wrap">{r.message}</p>}
+                                            {editId === r.id ? (
+                                                <div className="mt-2 space-y-2 bg-gray-50 rounded-lg p-3">
+                                                    <select value={draft.kind} onChange={e => setDraft({ ...draft, kind: e.target.value })} className="border rounded-lg px-2 py-1 text-sm">
+                                                        {['긴급출동', '일시중지', '일정변경', '기타'].map(k => <option key={k}>{k}</option>)}
+                                                    </select>
+                                                    <textarea value={draft.message} onChange={e => setDraft({ ...draft, message: e.target.value })} rows={3} className="w-full border rounded-lg p-2 text-sm" placeholder="요청 내용" />
+                                                    <input value={draft.contact} onChange={e => setDraft({ ...draft, contact: e.target.value })} className="w-full border rounded-lg p-2 text-sm" placeholder="연락처" />
+                                                    <div className="flex gap-2">
+                                                        <button onClick={() => saveEdit(r)} className="px-3 py-1.5 rounded-lg text-sm font-bold bg-[#0F2420] text-white">수정 저장</button>
+                                                        <button onClick={() => setEditId(null)} className="px-3 py-1.5 rounded-lg text-sm font-bold bg-gray-200">취소</button>
+                                                    </div>
+                                                </div>
+                                            ) : (r.message && <p className="mt-2 text-sm whitespace-pre-wrap">{r.message}</p>)}
                                             <div className="mt-2 text-xs text-gray-500 flex gap-3 flex-wrap">
                                                 <span>사업자 {String(r.biz).replace(/(\d{3})(\d{2})(\d{5})/, '$1-$2-$3')}</span>
                                                 {r.contact && <a href={`tel:${r.contact}`} className="text-[#0B5E4D] font-bold">📞 {r.contact}</a>}
@@ -160,6 +186,8 @@
                                                 <button onClick={() => setStatus(r, '처리중')} className="px-3 py-1.5 rounded-lg text-sm font-bold bg-amber-100 text-amber-800">처리중</button>
                                                 <button onClick={() => setStatus(r, '완료')} className="px-3 py-1.5 rounded-lg text-sm font-bold bg-emerald-600 text-white">완료</button>
                                                 <button onClick={() => setStatus(r, '취소')} className="px-3 py-1.5 rounded-lg text-sm font-bold bg-gray-100 text-gray-600">취소</button>
+                                                <button onClick={() => startEdit(r)} className="ml-auto px-3 py-1.5 rounded-lg text-sm font-bold bg-white border border-gray-300">✏️ 수정</button>
+                                                <button onClick={() => remove(r)} className="px-3 py-1.5 rounded-lg text-sm font-bold bg-red-50 text-red-700 border border-red-200">🗑 삭제</button>
                                             </div>
                                         </div>
                                     ))}
