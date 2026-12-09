@@ -91,6 +91,86 @@
             );
         }
 
+
+        // 📮 사장님 광장(홈페이지) 요청함 — 긴급출동 / 일시중지 / 일정변경
+        function OwnerInbox() {
+            const [open, setOpen] = React.useState(false);
+            const [rows, setRows] = React.useState([]);
+            const [showAll, setShowAll] = React.useState(false);
+            const [notes, setNotes] = React.useState({});
+            const [err, setErr] = React.useState("");
+            const load = React.useCallback(async () => {
+                const { data, error } = await sb.from('owner_requests').select('*').order('created_at', { ascending: false }).limit(200);
+                if (error) { setErr(error.message.includes('owner_requests') ? "요청함 테이블이 아직 없어요 (SQL 실행 필요)" : error.message); return; }
+                setErr(""); setRows(data || []);
+            }, []);
+            React.useEffect(() => { load(); const t = setInterval(load, 60000); return () => clearInterval(t); }, [load]);
+            const pending = rows.filter(r => r.status === '접수');
+            const urgent = pending.filter(r => r.kind === '긴급출동').length;
+            React.useEffect(() => {
+                const base = document.title.replace(/^\(\d+\)\s*/, '');
+                document.title = pending.length ? `(${pending.length}) ${base}` : base;
+            }, [pending.length]);
+            const setStatus = async (r, status) => {
+                const staff_note = notes[r.id] !== undefined ? notes[r.id] : (r.staff_note || null);
+                const { error } = await sb.from('owner_requests').update({ status, staff_note, updated_at: new Date().toISOString() }).eq('id', r.id);
+                if (error) { alert("⚠️ 저장 실패: " + error.message); return; }
+                load();
+            };
+            const list = showAll ? rows : rows.filter(r => r.status === '접수' || r.status === '처리중');
+            const kindCls = k => k === '긴급출동' ? 'bg-red-600 text-white' : k === '일시중지' ? 'bg-amber-400 text-gray-900' : 'bg-[#0F2420] text-white';
+            const stCls = s => s === '완료' ? 'bg-emerald-100 text-emerald-800' : s === '처리중' ? 'bg-amber-100 text-amber-800' : s === '취소' ? 'bg-gray-100 text-gray-500' : 'bg-blue-100 text-blue-800';
+            const fmt = t => { const d = new Date(t); return `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
+            return (
+                <>
+                    <button onClick={() => { setOpen(true); load(); }} className={`fixed right-4 bottom-4 z-[60] shadow-lg rounded-full px-5 py-3 font-bold text-sm flex items-center gap-2 ${urgent ? 'bg-red-600 text-white animate-pulse' : 'bg-[#0F2420] text-white'}`}>
+                        📮 사장님 요청{pending.length ? <span className="bg-white text-red-600 rounded-full min-w-[22px] h-[22px] px-1 flex items-center justify-center text-xs font-black">{pending.length}</span> : null}
+                    </button>
+                    {open && (
+                        <div className="fixed inset-0 z-[70] bg-black/40 flex justify-end" onClick={() => setOpen(false)}>
+                            <div className="bg-white w-full max-w-xl h-full overflow-y-auto p-5" onClick={e => e.stopPropagation()}>
+                                <div className="flex items-center justify-between mb-3">
+                                    <h2 className="text-xl font-black">📮 사장님 요청함</h2>
+                                    <button onClick={() => setOpen(false)} className="w-9 h-9 rounded-full bg-gray-100 text-lg">×</button>
+                                </div>
+                                <p className="text-xs text-gray-500 mb-3">홈페이지 '사장님 광장'에서 들어온 요청이에요. 1분마다 자동으로 새로고침돼요. 답변 메모는 사장님 화면에도 보여요.</p>
+                                <div className="flex gap-2 mb-4">
+                                    <button onClick={() => setShowAll(false)} className={`px-3 py-1.5 rounded-full text-sm font-bold ${!showAll ? 'bg-[#0F2420] text-white' : 'bg-gray-100'}`}>처리할 요청 ({rows.filter(r => r.status === '접수' || r.status === '처리중').length})</button>
+                                    <button onClick={() => setShowAll(true)} className={`px-3 py-1.5 rounded-full text-sm font-bold ${showAll ? 'bg-[#0F2420] text-white' : 'bg-gray-100'}`}>전체 ({rows.length})</button>
+                                    <button onClick={load} className="ml-auto px-3 py-1.5 rounded-full text-sm font-bold bg-gray-100">새로고침</button>
+                                </div>
+                                {err && <div className="bg-red-50 text-red-700 text-sm font-bold rounded-lg p-3 mb-3">⚠️ {err}</div>}
+                                {!err && list.length === 0 && <div className="text-center text-gray-400 py-16">처리할 요청이 없어요 👍</div>}
+                                <div className="space-y-3">
+                                    {list.map(r => (
+                                        <div key={r.id} className={`border rounded-xl p-4 ${r.kind === '긴급출동' && r.status === '접수' ? 'border-red-400 bg-red-50' : 'border-gray-200'}`}>
+                                            <div className="flex items-center gap-2 flex-wrap">
+                                                <span className={`text-xs font-black px-2 py-1 rounded-full ${kindCls(r.kind)}`}>{r.kind}</span>
+                                                <b className="text-base">{r.company_name || '(상호 없음)'}</b>
+                                                <span className="text-xs text-gray-500">{fmt(r.created_at)}</span>
+                                                <span className={`ml-auto text-xs font-bold px-2 py-1 rounded-full ${stCls(r.status)}`}>{r.status}</span>
+                                            </div>
+                                            {r.message && <p className="mt-2 text-sm whitespace-pre-wrap">{r.message}</p>}
+                                            <div className="mt-2 text-xs text-gray-500 flex gap-3 flex-wrap">
+                                                <span>사업자 {String(r.biz).replace(/(\d{3})(\d{2})(\d{5})/, '$1-$2-$3')}</span>
+                                                {r.contact && <a href={`tel:${r.contact}`} className="text-[#0B5E4D] font-bold">📞 {r.contact}</a>}
+                                            </div>
+                                            <input defaultValue={r.staff_note || ''} onChange={e => setNotes({ ...notes, [r.id]: e.target.value })} placeholder="사장님께 보일 답변 메모 (예: 오늘 오후 4시 방문 예정)" className="mt-3 w-full border rounded-lg p-2 text-sm" />
+                                            <div className="mt-2 flex gap-2 flex-wrap">
+                                                <button onClick={() => setStatus(r, '처리중')} className="px-3 py-1.5 rounded-lg text-sm font-bold bg-amber-100 text-amber-800">처리중</button>
+                                                <button onClick={() => setStatus(r, '완료')} className="px-3 py-1.5 rounded-lg text-sm font-bold bg-emerald-600 text-white">완료</button>
+                                                <button onClick={() => setStatus(r, '취소')} className="px-3 py-1.5 rounded-lg text-sm font-bold bg-gray-100 text-gray-600">취소</button>
+                                            </div>
+                                        </div>
+                                    ))}
+                                </div>
+                            </div>
+                        </div>
+                    )}
+                </>
+            );
+        }
+
         function Root() {
             const [session, setSession] = React.useState(undefined);
             React.useEffect(() => {
@@ -98,13 +178,13 @@
                 const { data: sub } = sb.auth.onAuthStateChange((_ev, sess) => setSession(sess || null));
                 return () => sub.subscription.unsubscribe();
             }, []);
-            if (!REQUIRE_LOGIN) return <App user={session ? session.user : null} />;
+            if (!REQUIRE_LOGIN) return <><App user={session ? session.user : null} /><OwnerInbox /></>;
             if (session === undefined) return <div className="p-10 text-center text-gray-400">불러오는 중...</div>;
             if (!session) return <LoginScreen />;
-            return <App user={session.user} />;
+            return <><App user={session.user} /><OwnerInbox /></>;
         }
 
-        const CERT_ISSUER = { name: "주)모바일솔루션즈", address: "부산 강서구 명지국제2로28번길 24, 620호", reps: "구승재, 구태원" };
+        const CERT_ISSUER = { name: "주)모바일솔루션즈", address: "부산 강서구 명지국제2로28번길 34, 620호", reps: "구승재, 구태원" };
         const TODAY = new Date(Date.now() + 9 * 3600 * 1000).toISOString().split('T')[0]; // 한국시간 기준 (자정~오전9시에도 오늘 날짜 유지)
         const CURRENT_MONTH = TODAY.slice(0, 7);
         const CURRENT_MONTH_NUM = parseInt(CURRENT_MONTH.split('-')[1], 10);
@@ -263,6 +343,7 @@
                         if (staffRow && staffRow.payload && Array.isArray(staffRow.payload.list) && staffRow.payload.list.length > 0) {
                             setStaffList(staffRow.payload.list);
                             localStorage.setItem("mstc_staff_v1", JSON.stringify(staffRow.payload.list));
+                            if (staffRow.payload.phones && typeof staffRow.payload.phones === 'object') { setStaffPhones(staffRow.payload.phones); localStorage.setItem("mstc_staff_phones_v1", JSON.stringify(staffRow.payload.phones)); }
                         }
 
                         const fetchedData = companyRows.map(r => r.payload);
@@ -311,7 +392,7 @@
                         const map = new Map(prev.map(i => [i.id, i]));
                         let changed = false;
                         (rows || []).forEach(r => {
-                            if (r.id === STAFF_LIST_ROW_ID) { if (r.payload && Array.isArray(r.payload.list) && r.payload.list.length) setStaffList(r.payload.list); return; }
+                            if (r.id === STAFF_LIST_ROW_ID) { if (r.payload && Array.isArray(r.payload.list) && r.payload.list.length) setStaffList(r.payload.list); if (r.payload && r.payload.phones && typeof r.payload.phones === 'object') setStaffPhones(r.payload.phones); return; }
                             const cur = map.get(r.id);
                             if (!cur || stableStringify(cur) !== stableStringify(r.payload)) { map.set(r.id, r.payload); changed = true; changedNames.push(r.payload.name); }
                         });
@@ -557,13 +638,19 @@
                 try { const s = localStorage.getItem("mstc_staff_v1"); return s ? JSON.parse(s) : DEFAULT_STAFF; } catch { return DEFAULT_STAFF; }
             });
             const [newStaffName, setNewStaffName] = useState("");
+            // 📞 대원 연락처 (홈페이지 '사장님 광장'에 담당 매니저 연락처로 표시됨)
+            const [staffPhones, setStaffPhones] = useState(() => {
+                try { const s = localStorage.getItem("mstc_staff_phones_v1"); return s ? JSON.parse(s) : {}; } catch { return {}; }
+            });
 
-            const saveStaff = (list) => {
+            const saveStaff = (list, phones = staffPhones) => {
                 setStaffList(list);
+                setStaffPhones(phones);
                 localStorage.setItem("mstc_staff_v1", JSON.stringify(list));
+                localStorage.setItem("mstc_staff_phones_v1", JSON.stringify(phones));
                 // 🧑‍🤝‍🧑 다른 기기/다른 사람도 같은 대원 목록을 보도록 서버에도 저장
                 sb.from('companies')
-                    .upsert({ id: STAFF_LIST_ROW_ID, payload: { list }, updated_at: new Date().toISOString() }, { onConflict: 'id' })
+                    .upsert({ id: STAFF_LIST_ROW_ID, payload: { list, phones }, updated_at: new Date().toISOString() }, { onConflict: 'id' })
                     .then(({ error }) => { if (error) console.log("대원 목록 서버 저장 실패", error); });
             };
 
@@ -2340,7 +2427,8 @@
                                 <div className="space-y-2 mb-4">
                                     {staffList.map((s, i) => (
                                         <div key={i} className="flex items-center justify-between bg-gray-50 px-4 py-3 rounded-xl border">
-                                            <span className="font-bold text-gray-800">👤 {s}</span>
+                                            <span className="font-bold text-gray-800 shrink-0">👤 {s}</span>
+                                            <input defaultValue={staffPhones[s] || ""} placeholder="연락처 (사장님 광장에 표시)" onBlur={e => { const v = e.target.value.trim(); if ((staffPhones[s] || "") === v) return; saveStaff(staffList, { ...staffPhones, [s]: v }); }} className="mx-2 min-w-0 flex-1 border rounded-lg px-2 py-1 text-xs" />
                                             <button onClick={() => {
                                                 if (!confirm(`"${s}" 대원을 삭제하시겠습니까?`)) return;
                                                 saveStaff(staffList.filter((_, idx) => idx !== i));
